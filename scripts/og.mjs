@@ -6,6 +6,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fontOptions, hasFonts } from './og-fonts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'public', 'og');
@@ -45,9 +46,11 @@ function card({ kicker, title, sub = '', line = 'TRUE COST = FEE + FX MARKUP' })
 }
 
 const WIN = 'C:/Windows/Fonts/';
-const fontFiles = ['georgia.ttf', 'georgiab.ttf', 'consola.ttf', 'consolab.ttf'].map((f) => WIN + f).filter((f) => existsSync(f));
-const fontOpt = fontFiles.length === 4 ? { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Georgia' } : { loadSystemFonts: true, defaultFontFamily: 'Georgia' };
+const winFiles = ['georgia.ttf', 'georgiab.ttf', 'consola.ttf', 'consolab.ttf'].map((f) => WIN + f).filter((f) => existsSync(f));
+const fontOpt = winFiles.length === 4 ? { fontFiles: winFiles, loadSystemFonts: false, defaultFontFamily: 'Georgia' } : fontOptions({ defaultFontFamily: 'Georgia' });
+const noFonts = !hasFonts(fontOpt);
 function render(svg, file, width = 1200) {
+  if (noFonts) return;
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: fontOpt }).render().asPng();
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, png);
