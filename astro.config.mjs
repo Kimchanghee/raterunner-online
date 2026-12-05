@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { readFileSync, readdirSync } from 'node:fs';
+import rehypeResponsiveContent from './src/lib/rehype-responsive-content.mjs';
 
 const quotes = JSON.parse(readFileSync(new URL('./src/data/quotes.json', import.meta.url), 'utf8'));
 const dataDate = quotes.asOf ? new Date(quotes.asOf) : undefined;
@@ -39,4 +40,5 @@ export default defineConfig({
       },
     }),
   ],
+  markdown: { rehypePlugins: [rehypeResponsiveContent] },
 });
