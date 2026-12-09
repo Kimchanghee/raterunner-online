@@ -2,6 +2,9 @@
 import Base from '../../layouts/Base.astro';
 import Calculator from '../../components/Calculator.astro';
 import CostChart from '../../components/CostChart.astro';
+import TodayCost from '../../components/TodayCost.astro';
+import RateHistory from '../../components/RateHistory.astro';
+import WhatChanged from '../../components/WhatChanged.astro';
 import Faq from '../../components/Faq.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { allCorridors, related, curName, place, Place, placeShort, referenceMid, quotes, type CorridorView } from '../../lib/data.ts';
@@ -89,6 +92,8 @@ const crumbs = [
 
     <Calculator view={view} amount={h.amount} />
 
+    <TodayCost view={view} />
+
     <section aria-labelledby="bands-h">
       <h2 id="bands-h">Does the cheapest option change with the amount?</h2>
       <div class="ledger-scroll" tabindex="0" role="region" aria-labelledby="bands-h">
@@ -119,6 +124,10 @@ const crumbs = [
       </ul>
       <CostChart send={h.amount} from={from} to={to} quotes={h.band.providers} title={`True cost as a share of ${money(h.amount, from, { dp: 0 })}, ${from} → ${to}, by provider (lower is better). Retrieved ${stamp(h.band.fetchedAt)}.`} />
     </section>
+
+    <RateHistory from={from} to={to} />
+
+    <WhatChanged focus={view.key} />
 
     {ref && (
       <section class="prose" aria-labelledby="ref-h">
@@ -155,6 +164,7 @@ const crumbs = [
         {linkGuides.map((g) => <li><a href={`/guides/${g.id}/`}>{g.data.title}</a></li>)}
         <li><a href="/hidden-fx-markup/">Check the hidden markup on a rate you were offered</a></li>
         <li><a href="/methodology/">How RateRunner calculates true cost</a></li>
+        <li><a href="/send/">Compare all corridors side by side</a></li>
       </ul>
     </section>
 

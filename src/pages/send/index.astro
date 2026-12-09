@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import { allCorridors, meta, curName, placeShort, quotes } from '../../lib/data.ts';
 import { overview } from '../../lib/insights.ts';
-import { pct, longDate, stamp, money } from '../../lib/format.ts';
+import { pct, longDate, stamp, money, rate } from '../../lib/format.ts';
+import WhatChanged from '../../components/WhatChanged.astro';
 import { abs } from '../../lib/seo.ts';
 import site from '../../site.config.ts';
 
@@ -10,6 +11,7 @@ const views = allCorridors();
 const o = overview(1000);
 const sources = [...new Set(meta.list.map((c) => c.from))];
 const asOf = quotes.asOf!;
+const midOf = (v: (typeof views)[number]) => v.headline?.band.raw.find((q) => q.isMid)?.rate ?? null;
 const pctAt = (v: (typeof views)[number], a: number) => v.bands.find((b) => b.amount === a)?.summary;
 const ld = [
   {
@@ -38,8 +40,10 @@ const ld = [
     <header class="s-head">
       <h1>How much does it cost to send money on each corridor?</h1>
       <p class="answer">On {longDate(asOf)}, the cheapest quote for sending 1,000 cost a median {pct(o.medianBestPct)} across {o.corridors} corridors, from {pct(o.cheapest[0] ? o.cheapest[0].headline!.summary.best.totalPct : NaN)} on {o.cheapest[0]?.from} → {o.cheapest[0]?.to} to {pct(o.priciest[0] ? o.priciest[0].headline!.summary.best.totalPct : NaN)} on {o.priciest[0]?.from} → {o.priciest[0]?.to}.</p>
-      <p class="prose small">Each row shows the best and worst true cost (upfront fee plus exchange-rate markup) among the providers listed for that corridor in Wise public comparison data, retrieved between {stamp(o.oldestFetch!)} and {stamp(o.newestFetch!)}. Open a corridor for every quote, a chart and page-specific findings.</p>
+      <p class="prose small">Each row shows the best and worst true cost (upfront fee plus exchange-rate markup) among the providers listed for that corridor in Wise public comparison data, retrieved between {stamp(o.oldestFetch!)} and {stamp(o.newestFetch!)}. The mid-market rate is the quote Wise marked as mid-market in the 1,000 band. Open a corridor for every quote sorted by cost, its rate history and page-specific findings.</p>
     </header>
+
+    <WhatChanged limit={6} />
 
     {sources.map((src) => (
       <section aria-labelledby={`from-${src}`}>
@@ -49,6 +53,7 @@ const ld = [
             <thead>
               <tr>
                 <th scope="col">Corridor</th>
+                <th scope="col">Mid-market rate</th>
                 <th scope="col">Best at 200</th>
                 <th scope="col">Best at 1,000</th>
                 <th scope="col">Worst at 1,000</th>
@@ -63,6 +68,7 @@ const ld = [
                 return (
                   <tr>
                     <td class="name"><a href={v.url}>{v.from} → {v.to}</a> <span class="tag">{placeShort(v.to)}</span></td>
+                    <td>{midOf(v) !== null ? rate(midOf(v)!) : '—'}</td>
                     <td>{a ? pct(a.best.totalPct) : '—'}</td>
                     <td><strong>{b ? pct(b.best.totalPct) : '—'}</strong></td>
                     <td class="cost">{b ? pct(b.worst.totalPct) : '—'}</td>

@@ -1,0 +1,69 @@
+---
+// "What changed" box: last two published snapshots compared, per corridor at the 1,000 band. No estimates.
+import { changes, HIST_BAND } from '../lib/history.ts';
+import { rate, pct, money, longDate } from '../lib/format.ts';
+interface Props { focus?: string; limit?: number }
+const { focus, limit = 5 } = Astro.props;
+const ch = changes();
+const pickF = <T extends { key: string }>(xs: T[]) => (focus ? xs.filter((x) => x.key === focus) : xs);
+const moves = pickF(ch.moves).slice(0, focus ? 1 : limit);
+const fees = pickF(ch.fees).slice(0, focus ? 8 : limit);
+const costs = pickF(ch.costs).filter((c) => Math.abs(c.curPct - c.prevPct) >= 0.005).slice(0, focus ? 1 : 3);
+const one = focus ? ch.moves.find((m) => m.key === focus) : null;
+const prevD = one ? one.prev.at : ch.previous, curD = one ? one.cur.at : ch.latest;
+const sign = (n: number) => (n > 0 ? '+' : '');
+---
+{(moves.length > 0 || fees.length > 0) && prevD && curD && (
+  <section class="wc" aria-labelledby={`wc-h${focus ? '-' + focus : ''}`}>
+    <h2 id={`wc-h${focus ? '-' + focus : ''}`}>{focus ? `What changed on ${focus.replace('-', ' → ')} since the previous snapshot?` : 'What changed since the previous snapshot?'}</h2>
+    <p class="wc-dates mono">Snapshot of {longDate(curD)} compared with {longDate(prevD)}{focus ? '' : `, across ${ch.corridors} corridors`}, at {HIST_BAND.toLocaleString('en-US')} units sent.</p>
+    <div class="wc-grid">
+      {moves.length > 0 && (
+        <div>
+          <h3>{focus ? 'Mid-market rate' : 'Biggest rate moves'}</h3>
+          <ul>
+            {moves.map((m) => (
+              <li><a href={m.url}>{m.from} → {m.to}</a>{' '}<span class="num">{rate(m.prevRate)} → {rate(m.curRate)}</span> <strong class={m.changePct >= 0 ? 'up' : 'down'}>{sign(m.changePct)}{pct(m.changePct)}</strong><span class="basis">{m.basis}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div>
+        <h3>Upfront fee changes</h3>
+        {fees.length > 0 ? (
+          <ul>
+            {fees.map((f) => (
+              <li>{!focus && <><a href={f.url}>{f.from} → {f.to}</a> · </>}{f.name}{' '}<span class="num">{money(f.prevFee, f.from)} → {money(f.curFee, f.from)}</span></li>
+            ))}
+          </ul>
+        ) : <p class="wc-none">No listed provider changed its upfront fee between these two snapshots.</p>}
+      </div>
+      {costs.length > 0 && (
+        <div>
+          <h3>{focus ? 'Cheapest true cost' : 'Biggest change in cheapest cost'}</h3>
+          <ul>
+            {costs.map((c) => (
+              <li>{!focus && <><a href={c.url}>{c.from} → {c.to}</a>{' '}</>}<span class="num">{pct(c.prevPct)} → {pct(c.curPct)}</span>{c.prevBest !== c.curBest ? <span class="basis">cheapest was {c.prevBest}, now {c.curBest}</span> : <span class="basis">{c.curBest} both times</span>}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+    <p class="wc-foot">Computed from RateRunner's published snapshots of Wise public comparison data. A rate move compares the mid-market quote in each snapshot, which Wise collects at its own times; it is not an intraday market feed.</p>
+  </section>
+)}
+<style>
+  .wc { border: 2px solid var(--ink); background: var(--slip); padding: var(--s-4) var(--s-5); margin: var(--s-6) 0; }
+  .wc h2 { margin-top: 0; }
+  .wc h3 { font: 600 var(--t-sm) var(--mono); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 var(--s-2); }
+  .wc-dates { font-size: var(--t-xs); color: var(--ink-3); }
+  .wc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--s-5); }
+  .wc ul { list-style: none; padding: 0; margin: 0; }
+  .wc li { padding: var(--s-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--t-sm); overflow-wrap: anywhere; }
+  .wc .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .wc .up, .wc .down { font-family: var(--mono); margin-left: 0.3em; }
+  .wc .down { color: var(--stamp); }
+  .wc .basis { display: block; font: var(--t-xs) var(--mono); color: var(--ink-3); }
+  .wc-none, .wc-foot { font-size: var(--t-xs); color: var(--ink-3); }
+  @media (max-width: 40rem) { .wc { padding: var(--s-4); } }
+</style>

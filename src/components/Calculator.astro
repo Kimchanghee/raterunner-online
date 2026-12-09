@@ -5,8 +5,8 @@ import { receiptHtml, ledgerRowsHtml, LEDGER_HEAD } from '../lib/render.ts';
 import ProviderCta from './ProviderCta.astro';
 import PartnerDisclosure from './PartnerDisclosure.astro';
 
-interface Props { view: CorridorView; amount?: number; heading?: string; lockCorridor?: boolean }
-const { view, amount = 1000, lockCorridor = false } = Astro.props;
+interface Props { view: CorridorView; amount?: number; heading?: string; lockCorridor?: boolean; myCheck?: boolean }
+const { view, amount = 1000, lockCorridor = false, myCheck = false } = Astro.props;
 const band = view.bands.find((b) => b.amount === amount) ?? view.headline!;
 const initialReceipt = receiptHtml({ from: view.from, to: view.to, send: band.amount, quotes: band.band.raw, fetchedAt: band.band.fetchedAt, mode: 'snapshot' });
 const initialRows = ledgerRowsHtml(band.amount, view.from, view.to, band.band.raw, band.band.fetchedAt);
@@ -15,6 +15,18 @@ const bands = meta.amounts;
 const best = band.summary.best.quote;
 ---
 <PartnerDisclosure />
+{myCheck && (
+  <aside class="mine" id="rr-mine" aria-labelledby="rr-mine-h" hidden>
+    <p class="label" id="rr-mine-h">My transfer check</p>
+    <p class="mine-what">You last checked <strong id="rr-mine-what"></strong> <span id="rr-mine-when" class="mine-when"></span></p>
+    <div class="mine-act">
+      <button type="button" class="btn" id="rr-mine-run">Check it again now</button>
+      <a id="rr-mine-link" href="/send/">Open the corridor page</a>
+      <button type="button" class="linkish" id="rr-mine-forget">Forget it</button>
+    </div>
+    <p class="hint">Saved only in this browser (local storage). Nothing is sent to RateRunner.</p>
+  </aside>
+)}
 <section class="calc" aria-labelledby="calc-h">
   <form class="decl" id="rr-form" novalidate data-bands={JSON.stringify(bands)}>
     <h2 id="calc-h" class="label decl-title">Declaration · Form RR-1</h2>
@@ -54,6 +66,7 @@ const best = band.summary.best.quote;
   <div class="out" id="rr-out" aria-live="polite" aria-busy="false">
     <div id="rr-receipt" set:html={initialReceipt} />
     <div id="rr-cta"><ProviderCta alias={best.alias} name={best.name} /></div>
+    <p class="share" id="rr-share-row" hidden>Link to this check: <a id="rr-share" href="/send/">this corridor and amount</a> <button type="button" class="linkish" id="rr-copy">Copy link</button> <span id="rr-copied" role="status"></span></p>
   </div>
 </section>
 
@@ -168,8 +181,53 @@ const best = band.summary.best.quote;
       go.disabled = false; out.setAttribute('aria-busy', 'false'); go.lastChild!.textContent = ' Itemise the cost';
     }
 
-    form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
-    form.querySelectorAll<HTMLButtonElement>('.qb').forEach((b) => b.addEventListener('click', () => { amt.value = b.dataset.amount!; run(); }));
+    // Saved check (this browser only) and shareable links: /send/<slug>/?amt=<n>, optional &c=<slug> on any page.
+    const KEY = 'rr-my-check';
+    const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const shareRow = document.getElementById('rr-share-row');
+    const shareA = document.getElementById('rr-share') as HTMLAnchorElement | null;
+    const shareUrl = (slug: string, n: number) => `${location.origin}/send/${slug}/?amt=${encodeURIComponent(String(n))}`;
+    const hasOpt = (slug: string) => [...sel.options].some((o) => o.value === slug);
+    function remember(slug: string, n: number) {
+      try { localStorage.setItem(KEY, JSON.stringify({ c: slug, a: n, t: new Date().toISOString() })); } catch { /* storage off */ }
+      if (shareRow && shareA) { const { from, to } = parse(slug); shareA.href = shareUrl(slug, n); shareA.textContent = `${fmt(n)} ${from} → ${to}`; shareRow.hidden = false; }
+    }
+    function recall(): { c: string; a: number; t: string } | null {
+      try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && typeof j.c === 'string' && hasOpt(j.c) && Number(j.a) >= 10 ? j : null; } catch { return null; }
+    }
+    document.getElementById('rr-copy')?.addEventListener('click', async () => {
+      const msg = document.getElementById('rr-copied')!;
+      try { await navigator.clipboard.writeText(shareA!.href); msg.textContent = 'Copied.'; } catch { msg.textContent = 'Copy the link above.'; }
+    });
+    const runOrig = run;
+    const runAndSave = async () => { await runOrig(); const n = validate(); if (n !== null) remember(sel.value, n); };
+
+    const params = new URLSearchParams(location.search);
+    const pc = params.get('c'), pa = params.get('amt');
+    let fromUrl = false;
+    if (pc && hasOpt(pc)) { sel.value = pc; cur.textContent = `(${parse(pc).from})`; fromUrl = true; }
+    if (pa && Number(pa) >= 10 && Number(pa) <= 1000000) { amt.value = String(Number(pa)); fromUrl = true; }
+    if (fromUrl) runAndSave();
+
+    const mine = document.getElementById('rr-mine');
+    const saved = recall();
+    if (mine && saved && !fromUrl) {
+      const { from, to } = parse(saved.c);
+      document.getElementById('rr-mine-what')!.textContent = `${fmt(Number(saved.a))} ${from} → ${to}`;
+      const d = new Date(saved.t);
+      document.getElementById('rr-mine-when')!.textContent = Number.isNaN(d.getTime()) ? '' : `on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      (document.getElementById('rr-mine-link') as HTMLAnchorElement).href = `/send/${saved.c}/?amt=${encodeURIComponent(String(saved.a))}`;
+      mine.hidden = false;
+      document.getElementById('rr-mine-run')!.addEventListener('click', () => {
+        sel.value = saved.c; amt.value = String(saved.a); cur.textContent = `(${from})`;
+        (window as any).rrTrack?.('my_check_used', { corridor: `${from}-${to}` });
+        runAndSave(); form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('rr-mine-forget')!.addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* */ } mine.hidden = true; });
+    }
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); runAndSave(); });
+    form.querySelectorAll<HTMLButtonElement>('.qb').forEach((b) => b.addEventListener('click', () => { amt.value = b.dataset.amount!; runAndSave(); }));
     sel.addEventListener('change', () => { const { from } = parse(sel.value); cur.textContent = `(${from})`; });
   }
 </script>
@@ -197,6 +255,14 @@ const best = band.summary.best.quote;
   .decl .btn { width: 100%; margin-top: var(--s-2); }
   .out[aria-busy='true'] #rr-receipt { opacity: 0.55; }
   .calc-ledger { margin-top: var(--s-7); }
+  .mine { border: 2px solid var(--stamp); background: var(--slip); padding: var(--s-4); margin: 0 0 var(--s-5); }
+  .mine .label { margin: 0 0 var(--s-2); }
+  .mine-what { margin: 0 0 var(--s-3); overflow-wrap: anywhere; }
+  .mine-when { font: var(--t-xs) var(--mono); color: var(--ink-3); }
+  .mine-act { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
+  .mine-act a { min-height: 44px; display: inline-flex; align-items: center; }
+  .linkish { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--ink); text-decoration: underline; cursor: pointer; }
+  .share { font-size: var(--t-sm); margin: var(--s-3) 0 0; overflow-wrap: anywhere; }
   .calc-ledger h2 { margin-top: 0; }
   .ledger-lede { color: var(--ink-2); font-size: var(--t-sm); max-width: var(--measure); }
   @media (max-width: 56rem) { .calc { grid-template-columns: 1fr; } }

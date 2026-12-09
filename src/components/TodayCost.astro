@@ -1,0 +1,50 @@
+---
+// Today's check for one corridor: reference rates, then every ranked provider sorted by true total cost.
+import { buildLines } from '../lib/cost.ts';
+import { referenceMid, quotes, type CorridorView } from '../lib/data.ts';
+import { money, pct, rate, longDate, stamp } from '../lib/format.ts';
+interface Props { view: CorridorView }
+const { view } = Astro.props;
+const h = view.headline!;
+const lines = buildLines(h.amount, h.band.providers).sort((a, b) => a.totalCost - b.totalCost);
+const mid = h.band.raw.find((q) => q.isMid);
+const ref = referenceMid(view.from, view.to);
+const set = h.band.setAside.length;
+---
+<section class="tc" aria-labelledby="today-h">
+  <h2 id="today-h">What does sending {money(h.amount, view.from, { dp: 0 })} cost with each provider today?</h2>
+  <dl class="refs">
+    {mid && <div><dt>Mid-market (Wise quote)</dt><dd class="num">{rate(mid.rate)}</dd><dd class="when">collected {stamp(mid.collectedAt)}</dd></div>}
+    {ref && <div><dt>ECB reference</dt><dd class="num">{rate(ref.rate)}</dd><dd class="when">{longDate(ref.date)}</dd></div>}
+    <div><dt>Quotes ranked</dt><dd class="num">{lines.length}</dd><dd class="when">retrieved {stamp(h.band.fetchedAt)}</dd></div>
+  </dl>
+  <div class="ledger-scroll" tabindex="0" role="region" aria-labelledby="today-h">
+    <table class="ledger stack">
+      <caption>Sorted by true total cost (upfront fee + exchange-rate markup, in the send currency), lowest first; “Gets” is what the recipient receives. Source: <a href={quotes.sourceUrl}>Wise public comparison data</a>.{set > 0 ? ` ${set} quote${set === 1 ? '' : 's'} set aside as too old or out of range, listed in the full ledger.` : ''}</caption>
+      <thead><tr><th scope="col">Provider</th><th scope="col">Fee</th><th scope="col">Markup</th><th scope="col">Total</th><th scope="col">Gets</th></tr></thead>
+      <tbody>
+        {lines.map((l, i) => (
+          <tr class={i === 0 ? 'top' : ''}>
+            <td class="name">{l.quote.name}{l.quote.type === 'bank' && <span class="tag">bank</span>}</td>
+            <td data-label="Upfront fee">{money(l.fee, view.from)}</td>
+            <td data-label="Markup cost">{money(l.markupCost, view.from)}</td>
+            <td data-label="True cost"><strong>{money(l.totalCost, view.from)}</strong> <span class="pc">{pct(l.totalPct)}</span></td>
+            <td data-label="Recipient gets">{money(l.quote.received, view.to)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="tc-note">Check a different amount in the <a href="#calc-h">calculator above</a>, or test a rate your bank offered with the <a href="/hidden-fx-markup/">hidden markup checker</a>. Quotes are indicative; confirm the final price with the provider before you pay.</p>
+</section>
+<style>
+  .refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s-3); margin: var(--s-4) 0; }
+  .refs div { border-top: 2px solid var(--ink); padding-top: var(--s-2); }
+  .refs dt { font: 500 var(--t-xs) var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+  .refs dd { margin: 0; }
+  .refs .num { font: 600 var(--t-lg) var(--mono); font-variant-numeric: tabular-nums; }
+  .refs .when { font: var(--t-xs) var(--mono); color: var(--ink-3); }
+  tr.top td { background: var(--stamp-tint); }
+  .pc { font-size: var(--t-xs); color: var(--ink-3); }
+  .tc-note { font-size: var(--t-sm); color: var(--ink-2); max-width: var(--measure); }
+</style>

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Calculator from '../components/Calculator.astro';
 import Faq from '../components/Faq.astro';
 import AdSlot from '../components/AdSlot.astro';
+import WhatChanged from '../components/WhatChanged.astro';
 import { corridorView, quotes, curName, placeShort } from '../lib/data.ts';
 import { overview, bestPct } from '../lib/insights.ts';
 import { pct, longDate, stamp } from '../lib/format.ts';
@@ -42,7 +43,9 @@ const ld = [
       <h1>What does an international money transfer really cost?</h1>
       <p class="answer">{answer}</p>
     </header>
-    <Calculator view={view} amount={1000} />
+    <Calculator view={view} amount={1000} myCheck />
+
+    <WhatChanged limit={5} />
 
     <section aria-labelledby="corr-h">
       <h2 id="corr-h">Which corridors were cheapest and dearest to send 1,000?</h2>
@@ -71,7 +74,7 @@ const ld = [
           </table>
         </div>
       </div>
-      <p><a href="/send/">All {o.corridors} corridors, with 200 / 1,000 / 5,000 bands →</a></p>
+      <p><a href="/send/">All {o.corridors} corridors, with mid-market rates and 200 / 1,000 / 5,000 bands →</a> Each corridor page lists every provider sorted by true cost and charts the rate across our published snapshots.</p>
     </section>
 
     <section class="prose" aria-labelledby="nofee-h">

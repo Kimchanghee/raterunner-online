@@ -6,6 +6,7 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { longDate, isoDate } from '../../lib/format.ts';
 import { abs, faqLd } from '../../lib/seo.ts';
 import { allCorridors } from '../../lib/data.ts';
+import { pct, money } from '../../lib/format.ts';
 import site from '../../site.config.ts';
 
 export async function getStaticPaths() {
@@ -59,6 +60,23 @@ const ld = [
         </aside>
       )}
     </div>
+    <section class="g-check" aria-labelledby="g-check-h">
+      <h2 id="g-check-h">Check your own transfer</h2>
+      <p>Put this guide to work on a real amount: the <a href="/">transfer cost calculator</a> itemises fee and exchange-rate markup for any of the corridors we track, and the <a href="/hidden-fx-markup/">hidden markup checker</a> tests a rate you were quoted.</p>
+      {corr.length > 0 && (
+        <div class="ledger-scroll" tabindex="0" role="region" aria-labelledby="g-check-h">
+          <table class="ledger stack">
+            <caption>Corridors this guide covers, from the latest snapshot. Cheapest true cost for sending 1,000 units of the source currency.</caption>
+            <thead><tr><th scope="col">Corridor</th><th scope="col">Cheapest cost</th><th scope="col">Recipient gets</th><th scope="col">Provider</th></tr></thead>
+            <tbody>
+              {corr.map((v) => ({ v, b: v.bands.find((x) => x.amount === 1000) })).filter((x) => x.b).map(({ v, b }) => (
+                <tr><td><a href={v.url}>{v.from} → {v.to}</a></td><td data-label="Cheapest cost">{pct(b!.summary.best.totalPct)}</td><td data-label="Recipient gets">{money(b!.summary.best.quote.received, v.to)}</td><td data-label="Provider" class="name">{b!.summary.best.quote.name}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
     <AdSlot id="incontent2" />
     <Faq items={d.faq} />
     <section class="prose g-sources" aria-labelledby="g-src">
@@ -91,5 +109,7 @@ const ld = [
   .g-body :global(thead th) { text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); font-weight: 500; border-bottom: 1px solid var(--ink); }
   .g-body :global(table + p em), .g-body :global(p > em:only-child) { font-size: var(--t-xs); color: var(--ink-3); font-family: var(--mono); font-style: normal; }
   .g-sources { font-size: var(--t-sm); }
+  .g-check { margin-top: var(--s-6); }
+  .g-check p { max-width: var(--measure); }
   @media (max-width: 60rem) { .g-grid { grid-template-columns: 1fr; } .g-side { position: static; } }
 </style>

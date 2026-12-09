@@ -1,0 +1,101 @@
+---
+// Build-time line chart of the mid-market rate per published snapshot, with a 1-month / all-recorded toggle (CSS only).
+import { series, rateOf, HIST_BAND, type HistPoint } from '../lib/history.ts';
+import { rate, pct, longDate } from '../lib/format.ts';
+interface Props { from: string; to: string }
+const { from, to } = Astro.props;
+const all = series(from, to).filter((p) => rateOf(p) !== null);
+const last = all.at(-1);
+const cutoff = last ? Date.parse(last.at) - 31 * 864e5 : 0;
+const month = all.filter((p) => Date.parse(p.at) >= cutoff);
+const id = `rh-${from}-${to}`.toLowerCase();
+const W = 480, H = 250, L = 84, R = 12, T = 18, B = 36;
+const GAP = 10 * 864e5;
+
+function chart(pts: HistPoint[]) {
+  if (pts.length < 2) return null;
+  const xs = pts.map((p) => Date.parse(p.at)), ys = pts.map((p) => rateOf(p)!);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = (y1 - y0) * 0.12 || y1 * 0.002; y0 -= pad; y1 += pad;
+  const X = (t: number) => L + ((t - x0) / (x1 - x0 || 1)) * (W - L - R);
+  const Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const segs: string[] = []; let cur = '';
+  pts.forEach((p, i) => {
+    const t = xs[i]!, v = ys[i]!;
+    const brk = i > 0 && t - xs[i - 1]! > GAP;
+    if (brk) { segs.push(cur); cur = ''; }
+    cur += `${cur ? 'L' : 'M'}${X(t).toFixed(1)},${Y(v).toFixed(1)}`;
+  });
+  segs.push(cur);
+  const gaps = pts.map((p, i) => (i > 0 && xs[i]! - xs[i - 1]! > GAP ? { x: (X(xs[i - 1]!) + X(xs[i]!)) / 2, a: pts[i - 1]!, b: p } : null)).filter(Boolean) as { x: number; a: HistPoint; b: HistPoint }[];
+  const ticks = [y1 - pad, (y0 + y1) / 2, y0 + pad];
+  return { segs, gaps, ticks, X, Y, xs, ys, first: pts[0]!, lastP: pts.at(-1)!, change: (ys.at(-1)! / ys[0]! - 1) * 100 };
+}
+const cM = chart(month), cA = chart(all);
+const recent = [...all].reverse().slice(0, 5);
+const short = (iso: string) => { const d = new Date(iso); return `${d.getUTCDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]}`; };
+const mode = (c: ReturnType<typeof chart>) => c;
+---
+{cA && (
+  <section class="rh" aria-labelledby={`${id}-h`}>
+    <h2 id={`${id}-h`}>How has the {from}/{to} rate moved?</h2>
+    <p class="prose rh-lede">Mid-market rate in each published RateRunner snapshot ({all.length} snapshots since {longDate(cA.first.at)}). Each point is the rate Wise marked as mid-market for a {`${HIST_BAND.toLocaleString('en-US')} ${from}`} quote; where Wise gave none, the ECB reference for that day. Gaps are periods with no published snapshot, not missing rates. Over the recorded period the rate moved {pct(cA.change)}.</p>
+    <div class="rh-tabs" role="group" aria-label="Chart range">
+      {cM && <><input type="radio" name={id} id={`${id}-m`} checked /><label for={`${id}-m`}>1M</label></>}
+      <input type="radio" name={id} id={`${id}-a`} checked={!cM} /><label for={`${id}-a`}>All recorded</label>
+      {[cM ? { c: cM, cls: 'rh-m', cap: `Last month: ${longDate(cM.first.at)} to ${longDate(cM.lastP.at)}, ${pct(cM.change)}` } : null, { c: cA, cls: 'rh-a', cap: `All recorded snapshots: ${longDate(cA.first.at)} to ${longDate(cA.lastP.at)}` }].filter(Boolean).map((g) => {
+        const c = mode(g!.c)!;
+        return (
+          <figure class={`rh-fig ${g!.cls}`}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${from}/${to} mid-market rate. ${g!.cap}.`}>
+              {c.ticks.map((v) => (
+                <g>
+                  <line x1={L} x2={W - R} y1={c.Y(v)} y2={c.Y(v)} stroke="#d8d2c4" stroke-width="1" />
+                  <text x={L - 6} y={c.Y(v) + 4} text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="14" fill="#514d43">{rate(v)}</text>
+                </g>
+              ))}
+              {c.segs.map((d) => <path d={d} fill="none" stroke="#a3161b" stroke-width="2" />)}
+              {c.xs.map((t, i) => <circle cx={c.X(t)} cy={c.Y(c.ys[i]!)} r="2.6" fill="#1a1915" />)}
+              {c.gaps.map((gp) => <text x={gp.x} y={T + 12} text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#514d43">no snapshots</text>)}
+              <text x={L} y={H - 10} font-family="IBM Plex Mono, monospace" font-size="14" fill="#514d43">{short(c.first.at)}</text>
+              <text x={W - R} y={H - 10} text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="14" fill="#514d43">{short(c.lastP.at)}</text>
+            </svg>
+            <figcaption>{g!.cap}. Source: RateRunner snapshots of Wise public comparison data; ECB via Frankfurter.</figcaption>
+          </figure>
+        );
+      })}
+    </div>
+    <div class="ledger-scroll" tabindex="0" role="region" aria-label={`Recent ${from}/${to} snapshots`}>
+      <table class="ledger stack">
+        <caption>Latest {recent.length} snapshots, newest first. {`Best cost is for sending ${HIST_BAND.toLocaleString('en-US')} ${from}.`}</caption>
+        <thead><tr><th scope="col">Snapshot</th><th scope="col">Mid</th><th scope="col">ECB</th><th scope="col">Best</th><th scope="col">Top</th></tr></thead>
+        <tbody>
+          {recent.map((p) => (
+            <tr>
+              <td>{short(p.at)}</td>
+              <td data-label="Mid-market">{p.mid !== null ? rate(p.mid) : '—'}</td>
+              <td data-label="ECB reference">{p.ecb !== null ? <>{rate(p.ecb)}<span class="sub">{short(p.ecbDate!)}</span></> : '—'}</td>
+              <td data-label="Best cost">{p.bestPct !== null ? pct(p.bestPct) : '—'}</td>
+              <td data-label="Cheapest" class="name">{p.best ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+)}
+<style>
+  .rh .sub { display: block; font-size: var(--t-xs); color: var(--ink-3); }
+  .rh-lede { font-size: var(--t-sm); color: var(--ink-2); }
+  .rh-tabs { margin: var(--s-4) 0; }
+  .rh-tabs input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .rh-tabs label { display: inline-grid; place-items: center; min-height: 44px; min-width: 5.5rem; padding: 0 var(--s-3); font: 500 var(--t-sm) var(--mono); border: 1px solid var(--ink); margin-right: -1px; cursor: pointer; }
+  .rh-tabs input:checked + label { background: var(--ink); color: var(--slip); }
+  .rh-tabs input:focus-visible + label { outline: 3px solid var(--stamp); outline-offset: 2px; }
+  .rh-fig { margin: var(--s-3) 0 0; background: var(--slip); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: var(--s-3); }
+  .rh-fig svg { display: block; width: 100%; max-width: 640px; height: auto; }
+  .rh-fig figcaption { font: var(--t-xs) var(--mono); color: var(--ink-3); margin-top: var(--s-2); }
+  .rh-tabs input[id$='-m']:checked ~ .rh-a { display: none; }
+  .rh-tabs input[id$='-a']:checked ~ .rh-m { display: none; }
+</style>
