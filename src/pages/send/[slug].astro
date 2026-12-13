@@ -6,7 +6,6 @@ import TodayCost from '../../components/TodayCost.astro';
 import RateHistory from '../../components/RateHistory.astro';
 import WhatChanged from '../../components/WhatChanged.astro';
 import Faq from '../../components/Faq.astro';
-import AdSlot from '../../components/AdSlot.astro';
 import { allCorridors, related, curName, place, Place, placeShort, referenceMid, quotes, type CorridorView } from '../../lib/data.ts';
 import { corridorFindings } from '../../lib/insights.ts';
 import { buildLines, impliedMarkup } from '../../lib/cost.ts';
@@ -136,7 +135,6 @@ const crumbs = [
       </section>
     )}
 
-    <AdSlot id="incontent1" />
 
     {view.bands.filter((b) => b.amount !== h.amount).map((b) => (
       <section aria-labelledby={`band-${b.amount}`}>

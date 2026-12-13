@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Faq from '../../components/Faq.astro';
-import AdSlot from '../../components/AdSlot.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { longDate, isoDate } from '../../lib/format.ts';
 import { abs, faqLd } from '../../lib/seo.ts';
@@ -77,7 +76,6 @@ const ld = [
         </div>
       )}
     </section>
-    <AdSlot id="incontent2" />
     <Faq items={d.faq} />
     <section class="prose g-sources" aria-labelledby="g-src">
       <h2 id="g-src">Sources</h2>

@@ -16,13 +16,6 @@ export const site = {
   gscVerification: (env.PUBLIC_GSC_VERIFICATION as string | undefined) ?? '',
   bingVerification: (env.PUBLIC_BING_VERIFICATION as string | undefined) ?? '',
   naverVerification: (env.PUBLIC_NAVER_VERIFICATION as string | undefined) ?? '',
-  adsenseClient: 'ca-pub-4490818204529253',
-  /** Ad loading is OFF unless the build sets PUBLIC_ADS_ENABLED=true (AdSense account / certified CMP not yet verified). */
-  adsEnabled: (env.PUBLIC_ADS_ENABLED ?? 'true') !== 'false',
-  adSlots: {
-    incontent1: (env.PUBLIC_ADSENSE_SLOT_INCONTENT1 as string | undefined) ?? '',
-    incontent2: (env.PUBLIC_ADSENSE_SLOT_INCONTENT2 as string | undefined) ?? '',
-  } as Record<string, string>,
   indexNowKey: '6be73d7d86230e4c2f51173b799c8184',
   // Sponsored links come only from enabled, verified entries in src/lib/partners.ts. Until then neutral official links are shown (no rel=sponsored).
   affiliates: activeLinks() as Record<string, string>,

@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import '../styles/receipt.css';
 import Faq from '../components/Faq.astro';
-import AdSlot from '../components/AdSlot.astro';
 import { allCorridors, corridorView, referenceMid, slugOf, placeShort } from '../lib/data.ts';
 import { buildLines, impliedMarkup, markupCost } from '../lib/cost.ts';
 import { money, pct, rate, longDate, stamp } from '../lib/format.ts';
@@ -131,7 +130,6 @@ const ld = [
       <p>More on this: <a href="/guides/exchange-rate-markup-explained/">how exchange-rate markups work</a> and <a href="/guides/mid-market-rate/">what the mid-market rate is and where to find it</a>.</p>
     </article>
 
-    <AdSlot id="incontent1" />
     <Faq items={faq} />
   </div>
 </Base>
