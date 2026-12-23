@@ -15,7 +15,7 @@ sources:
   - name: "CFPB: sending money abroad (remittance transfer rights)"
     url: "https://www.consumerfinance.gov/consumer-tools/money-transfers/"
   - name: "26 U.S. Code § 4475 (1% tax on cash-funded remittances)"
-    url: "https://uscode.house.gov/view.xhtml?edition=prelim&num=0&req=granuleid%3AUSC-prelim-title26-section4475"
+    url: "https://www.law.cornell.edu/uscode/text/26/4475"
 faq:
   - q: "What does the recipient need to collect cash?"
     a: "Usually a valid government photo ID with a name that matches the transfer exactly, plus the reference or tracking number. Some locations also ask for the sender's name, the amount and the country it was sent from."

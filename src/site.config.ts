@@ -12,7 +12,8 @@ export const site = {
     'RateRunner itemises what an international money transfer really costs: the upfront fee plus the exchange-rate markup against the mid-market rate, ranked by what the recipient actually gets.',
   locale: 'en',
   contactEmail: 'contact@raterunner.online',
-  ga4Id: (env.PUBLIC_GA4_ID as string | undefined) ?? '',
+  // Public GA4 measurement ID. The default keeps analytics on when a build runs without PUBLIC_GA4_ID (lost on live 2026-12).
+  ga4Id: (env.PUBLIC_GA4_ID as string | undefined) || 'G-W4S4GB2VLB',
   gscVerification: (env.PUBLIC_GSC_VERIFICATION as string | undefined) ?? '',
   bingVerification: (env.PUBLIC_BING_VERIFICATION as string | undefined) ?? '',
   naverVerification: (env.PUBLIC_NAVER_VERIFICATION as string | undefined) ?? '',

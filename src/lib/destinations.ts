@@ -4,7 +4,7 @@ export interface DestNote { text: string; source: { name: string; url: string };
 export const destinations: Record<string, DestNote> = {
   MXN: {
     text: 'Bank deposits in Mexico normally arrive through SPEI, the Bank of Mexico’s real-time interbank system, and need the recipient’s 18-digit CLABE account number. Cash pickup is widely offered but is a different product with its own pricing.',
-    source: { name: 'Banco de México: SPEI', url: 'https://www.banxico.org.mx/servicios/sistema-pagos-electronicos-in.html' },
+    source: { name: 'Banco de México: SPEI', url: 'https://www.banxico.org.mx/services/spei_-transfers-banco-mexico.html' },
     guide: 'send-money-to-mexico',
   },
   INR: {
@@ -19,7 +19,7 @@ export const destinations: Record<string, DestNote> = {
   },
   EUR: {
     text: 'Euro payouts inside the Single Euro Payments Area use SEPA credit transfers and need an IBAN. Under EU rules, a cross-border euro payment within the EU costs the same as a domestic one from the same bank.',
-    source: { name: 'European Commission: cross-border payments', url: 'https://finance.ec.europa.eu/consumer-finance-and-payments/payment-services/cross-border-payments_en' },
+    source: { name: 'European Commission: payment services', url: 'https://finance.ec.europa.eu/consumer-finance-and-payments/payment-services/payment-services_en' },
     guide: 'swift-vs-local-payout',
   },
   GBP: {

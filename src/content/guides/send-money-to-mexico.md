@@ -11,7 +11,7 @@ sources:
   - name: "Wise public comparison data (quotes used in RateRunner's snapshot)"
     url: "https://wise.com/gb/compare/"
   - name: "Banco de México: SPEI interbank electronic payment system"
-    url: "https://www.banxico.org.mx/servicios/sistema-pagos-electronicos-in.html"
+    url: "https://www.banxico.org.mx/services/spei_-transfers-banco-mexico.html"
   - name: "World Bank: Remittance Prices Worldwide, Issue 54 (Q3 2025)"
     url: "https://remittanceprices.worldbank.org/sites/default/files/2026-04/RPW_main_report_and_annex_Q325.pdf"
   - name: "IRS: remittance transfer tax (1% on cash-funded transfers from 1 January 2026)"

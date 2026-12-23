@@ -9,7 +9,7 @@ updated: 2026-10-15
 data_asof: 2026-10-15
 sources:
   - name: "26 U.S. Code § 4475 (imposition of tax on remittance transfers)"
-    url: "https://uscode.house.gov/view.xhtml?edition=prelim&num=0&req=granuleid%3AUSC-prelim-title26-section4475"
+    url: "https://www.law.cornell.edu/uscode/text/26/4475"
   - name: "IRS: Treasury and IRS issue proposed regulations on the remittance transfer tax (IR-2026-48)"
     url: "https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-the-new-remittance-transfer-tax-established-under-the-one-big-beautiful-bill"
   - name: "Federal Register: Excise Tax on Remittance Transfers, proposed rule (13 April 2026)"
